@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detection Results — DeepGuard AI</title>
+  <meta name="description" content="View your deepfake detection result with confidence score, visual gauge, and detailed breakdown." />
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    .result-page {
+      min-height: 100vh;
+      padding: 100px 24px 60px;
+    }
+
+    .result-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    /* ── Verdict Card ─────────────────────────────────────── */
+    .verdict-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      animation: scaleIn 0.5s ease both;
+    }
+
+    .verdict-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .verdict-glow-real     { background: radial-gradient(circle at 50% 30%, var(--neon-green), transparent); }
+    .verdict-glow-suspicious { background: radial-gradient(circle at 50% 30%, var(--neon-yellow), transparent); }
+    .verdict-glow-deepfake { background: radial-gradient(circle at 50% 30%, var(--neon-red), transparent); }
+
+    .verdict-icon {
+      font-size: 3.5rem;
+      margin-bottom: 16px;
+      animation: float 3s ease infinite;
+      line-height: 1;
+    }
+
+    .verdict-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .verdict-text {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 24px;
+    }
+
+    .verdict-real     { color: var(--neon-green); text-shadow: 0 0 30px rgba(0,255,136,0.4); }
+    .verdict-suspicious { color: var(--neon-yellow); text-shadow: 0 0 30px rgba(255,204,0,0.4); }
+    .verdict-deepfake { color: var(--neon-red);   text-shadow: 0 0 30px rgba(255,51,102,0.4); }
+
+    /* Gauge */
+    .gauge-container {
+      position: relative;
+      width: 200px;
+      margin: 0 auto 24px;
+    }
+
+    .gauge-svg { width: 100%; }
+    .gauge-track { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 12; }
+    .gauge-fill  { fill: none; stroke-width: 12; stroke-linecap: round; transition: all 1.5s cubic-bezier(0.4,0,0.2,1); }
+
+    .gauge-real       { stroke: var(--neon-green); filter: drop-shadow(0 0 6px var(--neon-green)); }
+    .gauge-suspicious { stroke: var(--neon-yellow); filter: drop-shadow(0 0 6px var(--neon-yellow)); }
+    .gauge-deepfake   { stroke: var(--neon-red);    filter: drop-shadow(0 0 6px var(--neon-red)); }
+
+    .gauge-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .gauge-score {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .gauge-unit {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Risk bar */
+    .risk-meter {
+      margin: 20px 0;
+    }
+
+    .risk-meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .risk-bar-track {
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .risk-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      width: 0%;
+      transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── Details Panel ────────────────────────────────────── */
+    .details-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .details-panel > * {
+      animation: fadeInRight 0.5s ease both;
+    }
+    .details-panel > *:nth-child(1) { animation-delay: 0.1s; }
+    .details-panel > *:nth-child(2) { animation-delay: 0.2s; }
+    .details-panel > *:nth-child(3) { animation-delay: 0.3s; }
+    .details-panel > *:nth-child(4) { animation-delay: 0.4s; }
+    .details-panel > *:nth-child(5) { animation-delay: 0.5s; }
+
+    .detail-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+    .detail-card:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 20px rgba(0,212,255,0.06);
+      transform: translateY(-2px);
+    }
+
+    .detail-card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-card-title::before {
+      content: '';
+      width: 3px;
+      height: 14px;
+      background: var(--gradient-neon);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.875rem;
+    }
+
+    .metric-row:last-child { border-bottom: none; }
+
+    .metric-name { color: var(--text-secondary); }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .metric-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-bar {
+      width: 80px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--gradient-neon);
+      transition: width 1s ease;
+      width: 0%;
+    }
+
+    /* ── Timeline (video) ─────────────────────────────────── */
+    .timeline-container {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .timeline-frame {
+      flex-shrink: 0;
+      width: 60px;
+      text-align: center;
+    }
+
+    .timeline-bar {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      margin-bottom: 4px;
+      transition: height 0.8s ease;
+    }
+
+    .timeline-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Actions ──────────────────────────────────────────── */
+    .actions-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    /* Spectrogram visualization */
+    .spectrogram {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 60px;
+      padding: 8px 0;
+    }
+
+    .spec-bar {
+      flex: 1;
+      background: var(--gradient-neon);
+      border-radius: 2px 2px 0 0;
+      opacity: 0.7;
+      min-height: 4px;
+      transition: height 0.5s ease;
+    }
+
+    /* NEW badge for advanced techniques */
+    .metric-new-badge {
+      display: inline-block;
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #7c3aed, #00d4ff);
+      color: #fff;
+      margin-left: 6px;
+      vertical-align: middle;
+      text-transform: uppercase;
+      animation: pulseGlow 2s ease infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 4px rgba(124, 58, 237, 0.4); }
+      50% { box-shadow: 0 0 12px rgba(0, 212, 255, 0.6); }
+    }
+
+    .metric-row-new {
+      background: rgba(124, 58, 237, 0.04);
+      border-radius: 8px;
+      padding-left: 8px;
+      padding-right: 8px;
+      margin: 2px -8px;
+    }
+
+    /* ── Fraud Alert Card ───────────────────────────────── */
+    .fraud-alert-card {
+      background: var(--glass-bg);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 28px 32px;
+      position: relative;
+      overflow: hidden;
+      animation: scaleIn 0.6s 0.3s ease both;
+      margin-top: 20px;
+    }
+
+    .fraud-alert-card.fraud-safe {
+      border-color: rgba(0, 255, 136, 0.3);
+    }
+    .fraud-alert-card.fraud-moderate {
+      border-color: rgba(255, 204, 0, 0.3);
+    }
+    .fraud-alert-card.fraud-high {
+      border-color: rgba(255, 51, 102, 0.3);
+    }
+
+    .fraud-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0.08;
+      pointer-events: none;
+    }
+
+    .fraud-glow-safe     { background: radial-gradient(circle at 50% 30%, #00ff88, transparent); }
+    .fraud-glow-moderate { background: radial-gradient(circle at 50% 30%, #ffcc00, transparent); }
+    .fraud-glow-high     { background: radial-gradient(circle at 50% 30%, #ff3366, transparent); }
+
+    .fraud-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .fraud-shield {
+      font-size: 2.5rem;
+      line-height: 1;
+    }
+
+    .fraud-title-group {
+      flex: 1;
+    }
+
+    .fraud-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .fraud-level-text {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .fraud-level-safe     { color: #00ff88; text-shadow: 0 0 20px rgba(0,255,136,0.3); }
+    .fraud-level-moderate { color: #ffcc00; text-shadow: 0 0 20px rgba(255,204,0,0.3); }
+    .fraud-level-high     { color: #ff3366; text-shadow: 0 0 20px rgba(255,51,102,0.3); }
+
+    .fraud-score-badge {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    .fraud-score-safe     { background: rgba(0,255,136,0.12); color: #00ff88; }
+    .fraud-score-moderate { background: rgba(255,204,0,0.12); color: #ffcc00; }
+    .fraud-score-high     { background: rgba(255,51,102,0.12); color: #ff3366; }
+
+    .fraud-sub-scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .fraud-sub-item {
+      background: rgba(255,255,255,0.03);
+      border-radius: var(--radius-md, 8px);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .fraud-sub-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .fraud-sub-item:nth-child(1) .fraud-sub-icon {
+      background: rgba(0,212,255,0.1); color: var(--neon-blue);
+    }
+    .fraud-sub-item:nth-child(2) .fraud-sub-icon {
+      background: rgba(124,58,237,0.1); color: var(--neon-purple);
+    }
+    .fraud-sub-item:nth-child(3) .fraud-sub-icon {
+      background: rgba(0,255,136,0.1); color: var(--neon-green);
+    }
+
+    .fraud-sub-name {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .fraud-sub-value {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* ── Breakdown Scores Card ──────────────────────────── */
+    .breakdown-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-top: 20px;
+      animation: fadeInUp 0.6s 0.4s ease both;
+    }
+
+    .breakdown-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+
+    .breakdown-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .breakdown-bar-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .breakdown-bar {
+      width: 100px;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .breakdown-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+
+    .breakdown-value {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-width: 55px;
+      text-align: right;
+    }
+
+    /* ── AI Content Detection Card ─────────────────── */
+    .ai-detect-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeInRight 0.6s 0.25s ease both;
+    }
+
+    .ai-detect-card.ai-generated {
+      border-color: rgba(255, 51, 102, 0.25);
+    }
+    .ai-detect-card.ai-authentic {
+      border-color: rgba(0, 255, 136, 0.25);
+    }
+    .ai-detect-card.ai-uncertain {
+      border-color: rgba(255, 204, 0, 0.25);
+    }
+
+    .ai-detect-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0.06;
+      pointer-events: none;
+    }
+
+    .ai-detect-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .ai-detect-icon {
+      font-size: 2rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ai-detect-icon.ai-gen-icon {
+      background: rgba(255, 51, 102, 0.12);
+    }
+    .ai-detect-icon.ai-auth-icon {
+      background: rgba(0, 255, 136, 0.12);
+    }
+    .ai-detect-icon.ai-unc-icon {
+      background: rgba(255, 204, 0, 0.12);
+    }
+
+    .ai-detect-title {
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .ai-detect-verdict {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .ai-detect-verdict.v-generated { color: #ff3366; }
+    .ai-detect-verdict.v-authentic { color: #00ff88; }
+    .ai-detect-verdict.v-uncertain { color: #ffcc00; }
+
+    .ai-prob-bar {
+      margin: 14px 0;
+    }
+
+    .ai-prob-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .ai-prob-track {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .ai-prob-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+
+    .ai-checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .ai-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 6px;
+    }
+
+    .ai-check-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .ai-check-dot.pass { background: #00ff88; box-shadow: 0 0 6px rgba(0,255,136,0.3); }
+    .ai-check-dot.warn { background: #ffcc00; box-shadow: 0 0 6px rgba(255,204,0,0.3); }
+    .ai-check-dot.fail { background: #ff3366; box-shadow: 0 0 6px rgba(255,51,102,0.3); }
+
+    @media (max-width: 900px) {
+      .result-layout { grid-template-columns: 1fr; }
+      .fraud-sub-scores { grid-template-columns: 1fr; }
+      .ai-checks { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+  <div id="toast-container"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="assets/logo.png" alt="DeepGuard AI" />
+      <span class="nav-logo-text">DeepGuard AI</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="upload.html">Detect</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="login.html" class="nav-btn" id="loginNavBtn">Login</a></li>
+    </ul>
+    <div class="nav-user" id="navUser" style="display:none;">
+      <div class="nav-user-avatar" id="navAvatar"></div>
+      <span class="nav-username" id="navUsername"></span>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+    </div>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <main class="page-container">
+    <div class="result-page">
+      <!-- Loading State -->
+      <div id="loadingState" style="text-align:center; padding:80px 24px;">
+        <div class="loader-ring" style="margin:0 auto 24px;"></div>
+        <p style="color:var(--text-secondary);">Loading results...</p>
+      </div>
+
+      <!-- Error State -->
+      <div id="errorState" style="display:none; max-width:600px; margin:80px auto; text-align:center;">
+        <div style="margin-bottom:16px;">
+          <svg width="56" height="56" viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="25" stroke="#ffcc00" stroke-width="2.5" fill="rgba(255,204,0,0.06)"/><line x1="28" y1="16" x2="28" y2="32" stroke="#ffcc00" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="40" r="2" fill="#ffcc00"/></svg>
+        </div>
+        <h2 style="font-family:var(--font-display); margin-bottom:12px;">Result Not Found</h2>
+        <p style="color:var(--text-secondary); margin-bottom:24px;" id="errorMsg">No result data available.</p>
+        <a href="upload.html" class="btn btn-primary">Upload New File</a>
+      </div>
+
+      <!-- Result Content -->
+      <div id="resultContent" style="display:none;">
+        <!-- Breadcrumb -->
+        <div style="margin-bottom:20px; animation: fadeIn 0.4s ease both;">
+          <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text-muted);">
+            <a href="index.html" style="color:var(--text-secondary); text-decoration:none; transition:color 0.2s;">Home</a>
+            <span style="opacity:0.4;">›</span>
+            <a href="dashboard.html" style="color:var(--text-secondary); text-decoration:none; transition:color 0.2s;">Dashboard</a>
+            <span style="opacity:0.4;">›</span>
+            <span style="color:var(--neon-blue);">Results</span>
+          </div>
+        </div>
+
+        <!-- Header -->
+        <div style="text-align:center; margin-bottom:40px; animation: fadeInUp 0.5s ease both;">
+          <div class="section-label">Analysis Complete</div>
+          <h1 class="section-title">
+            Detection <span class="gradient-text">Results</span>
+          </h1>
+          <p id="resultFileName" style="color:var(--text-secondary); font-family:var(--font-mono); font-size:0.875rem;"></p>
+        </div>
+
+        <div class="result-layout">
+          <!-- Left: Verdict + Gauge -->
+          <div>
+            <div class="verdict-card" id="verdictCard">
+              <div class="verdict-glow" id="verdictGlow"></div>
+
+              <div class="verdict-icon" id="verdictIcon"></div>
+              <div class="verdict-label">VERDICT</div>
+              <div class="verdict-text" id="verdictText"></div>
+
+              <!-- Gauge -->
+              <div class="gauge-container">
+                <svg class="gauge-svg" viewBox="0 0 200 200">
+                  <circle class="gauge-track" cx="100" cy="100" r="80"
+                          stroke-dasharray="502" stroke-dashoffset="125"/>
+                  <circle class="gauge-fill" id="gaugeFill" cx="100" cy="100" r="80"
+                          stroke-dasharray="502" stroke-dashoffset="502"
+                          transform="rotate(-90 100 100)"/>
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-score" id="gaugeScore">0</div>
+                  <div class="gauge-unit">% deepfake</div>
+                </div>
+              </div>
+
+              <!-- Risk meter -->
+              <div class="risk-meter">
+                <div class="risk-meter-header">
+                  <span>Risk Level</span>
+                  <span id="riskLabel">—</span>
+                </div>
+                <div class="risk-bar-track">
+                  <div class="risk-bar-fill" id="riskBar"></div>
+                </div>
+              </div>
+
+              <!-- Meta -->
+              <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px; text-align:left;">
+                <div class="metric-row">
+                  <span class="metric-name">Media Type</span>
+                  <span class="metric-value" id="metaType">—</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-name">Processing Time</span>
+                  <span class="metric-value" id="metaProcessingTime">—</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-name">Analyzed At</span>
+                  <span class="metric-value" id="metaDate">—</span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="actions-bar" style="justify-content:center;">
+                <button class="btn btn-primary btn-sm" id="downloadPdfBtn" onclick="downloadPDF()">
+                  Download PDF
+                </button>
+                <a href="upload.html" class="btn btn-secondary btn-sm">Analyze Another</a>
+                <a href="dashboard.html" class="btn btn-secondary btn-sm">View History</a>
+              </div>
+            </div>
+
+            <!-- ═══ Fraud Risk Level Card (NEW) ═══ -->
+            <div class="fraud-alert-card" id="fraudAlertCard" style="display:none;">
+              <div class="fraud-glow" id="fraudGlow"></div>
+              <div class="fraud-header">
+                <div class="fraud-shield" id="fraudShield"></div>
+                <div class="fraud-title-group">
+                  <div class="fraud-label">FRAUD RISK ASSESSMENT</div>
+                  <div class="fraud-level-text" id="fraudLevelText">—</div>
+                </div>
+                <div class="fraud-score-badge" id="fraudScoreBadge">0</div>
+              </div>
+
+              <!-- Sub-scores grid -->
+              <div class="fraud-sub-scores" id="fraudSubScores">
+                <div class="fraud-sub-item">
+                  <div class="fraud-sub-icon">META</div>
+                  <div class="fraud-sub-name">Metadata</div>
+                  <div class="fraud-sub-value" id="fraudMetadataScore">—</div>
+                </div>
+                <div class="fraud-sub-item">
+                  <div class="fraud-sub-icon">FILE</div>
+                  <div class="fraud-sub-name">Filename</div>
+                  <div class="fraud-sub-value" id="fraudFilenameScore">—</div>
+                </div>
+                <div class="fraud-sub-item">
+                  <div class="fraud-sub-icon">SCAN</div>
+                  <div class="fraud-sub-name">Behavior</div>
+                  <div class="fraud-sub-value" id="fraudBehaviorScore">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ═══ Authenticity Breakdown Card (NEW) ═══ -->
+            <div class="breakdown-card" id="breakdownCard" style="display:none;">
+              <div class="breakdown-title">Authenticity Breakdown</div>
+              <div id="breakdownContainer"></div>
+            </div>
+          </div>
+
+          <!-- Right: Charts + Details -->
+          <div class="details-panel">
+            <!-- ═══ AI Content Detection Card (NEW) ═══ -->
+            <div class="ai-detect-card" id="aiDetectCard" style="display:none;">
+              <div class="ai-detect-glow" id="aiDetectGlow"></div>
+              <div class="ai-detect-header">
+                <div class="ai-detect-icon" id="aiDetectIconBox">
+                  <span id="aiDetectEmoji"></span>
+                </div>
+                <div>
+                  <div class="ai-detect-title">AI CONTENT DETECTION</div>
+                  <div class="ai-detect-verdict" id="aiDetectVerdict">Analyzing...</div>
+                </div>
+              </div>
+              <div class="ai-prob-bar">
+                <div class="ai-prob-label">
+                  <span>AI Probability</span>
+                  <span id="aiProbPct">0%</span>
+                </div>
+                <div class="ai-prob-track">
+                  <div class="ai-prob-fill" id="aiProbFill"></div>
+                </div>
+              </div>
+              <div class="ai-checks" id="aiChecksGrid"></div>
+            </div>
+
+            <!-- Doughnut chart -->
+            <div class="detail-card">
+              <div class="detail-card-title">Confidence Distribution</div>
+              <canvas id="confidenceChart" height="200"></canvas>
+            </div>
+
+            <!-- Radar chart (NEW: multi-dimensional technique view) -->
+            <div class="detail-card" id="radarCard" style="display:none;">
+              <div class="detail-card-title">Detection Radar</div>
+              <canvas id="radarChart" height="280"></canvas>
+            </div>
+
+            <!-- Detection metrics breakdown -->
+            <div class="detail-card" id="metricsCard">
+              <div class="detail-card-title">Advanced Detection Metrics</div>
+              <div id="metricsContainer"></div>
+            </div>
+
+            <!-- Video frame timeline (visible for videos) -->
+            <div class="detail-card" id="timelineCard" style="display:none;">
+              <div class="detail-card-title">Frame Timeline</div>
+              <div class="timeline-container" id="frameTimeline"></div>
+            </div>
+
+            <!-- Audio spectrogram (visible for audio) -->
+            <div class="detail-card" id="spectrogramCard" style="display:none;">
+              <div class="detail-card-title">Audio Spectrogram</div>
+              <div class="spectrogram" id="spectrogramViz"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+        <img src="assets/logo.png" alt="logo" style="width:20px; height:20px;" />
+        <span class="footer-logo-text">DeepGuard AI</span>
+      </div>
+      <p>Deepfake & AI Fraud Detection Platform — Academic Prototype</p>
+      <p style="margin-top:4px;">Built with Flask · OpenCV · librosa · Chart.js</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/result.js"></script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload & Detect — DeepGuard AI</title>
+  <meta name="description" content="Upload an image, video, or audio file to analyze it for deepfake manipulation using DeepGuard AI." />
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+
+  <style>
+    .upload-page {
+      min-height: 100vh;
+      padding: 100px 24px 60px;
+    }
+
+    .upload-header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeInUp 0.5s ease both;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    /* ── Drop Zone ────────────────────────────────────────── */
+    .dropzone {
+      background: var(--glass-bg);
+      border: 2px dashed var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 60px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-normal);
+      position: relative;
+      overflow: hidden;
+      animation: fadeInUp 0.5s 0.1s ease both;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--neon-blue);
+      background: rgba(0, 212, 255, 0.07);
+      box-shadow: 0 0 40px rgba(0, 212, 255, 0.15);
+    }
+
+    .dropzone:hover {
+      border-color: rgba(0, 212, 255, 0.4);
+      background: rgba(0, 212, 255, 0.04);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.08);
+    }
+
+    .dropzone:hover .drop-icon {
+      transform: scale(1.08);
+    }
+
+    .drop-icon {
+      font-size: 3.5rem;
+      margin-bottom: 20px;
+      animation: float 3s ease infinite;
+    }
+
+    .drop-title {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .drop-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .drop-formats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .format-tag {
+      padding: 4px 10px;
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--neon-blue);
+      font-family: var(--font-mono);
+    }
+
+    #fileInput { display: none; }
+
+    /* File preview */
+    .file-preview {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .preview-image {
+      max-width: 260px;
+      max-height: 200px;
+      border-radius: var(--radius-md);
+      object-fit: cover;
+      border: 1px solid var(--glass-border);
+    }
+
+    .preview-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+    }
+
+    .file-info {
+      text-align: center;
+    }
+
+    .file-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Side Panel ───────────────────────────────────────── */
+    .info-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeInRight 0.5s 0.2s ease both;
+    }
+
+    .info-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .info-card:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 20px rgba(0,212,255,0.06);
+    }
+    .info-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--gradient-neon);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .info-card:hover::before { transform: scaleX(1); }
+
+    .info-card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      margin-bottom: 16px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .check-list li::before {
+      content: '✓';
+      color: var(--neon-green);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ── Analyzing Overlay ────────────────────────────────── */
+    #analyzingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(5, 8, 16, 0.95);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      backdrop-filter: blur(8px);
+    }
+
+    #analyzingOverlay.active { display: flex; }
+
+    .analyzing-ring {
+      width: 120px;
+      height: 120px;
+      position: relative;
+    }
+
+    .analyzing-ring svg {
+      width: 100%;
+      height: 100%;
+      animation: spin 2s linear infinite;
+    }
+
+    .analyzing-ring .ring-track {
+      fill: none;
+      stroke: rgba(0, 212, 255, 0.1);
+      stroke-width: 4;
+    }
+
+    .analyzing-ring .ring-fill {
+      fill: none;
+      stroke: var(--neon-blue);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 25;
+    }
+
+    .analyzing-logo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+    }
+
+    .analyzing-title {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .analyzing-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 300px;
+    }
+
+    .analyzing-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(0, 212, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      opacity: 0.4;
+      transition: all 0.4s ease;
+    }
+
+    .analyzing-step.active {
+      opacity: 1;
+      border-color: rgba(0, 212, 255, 0.3);
+      color: var(--text-primary);
+    }
+
+    .analyzing-step.done {
+      opacity: 1;
+      color: var(--neon-green);
+      border-color: rgba(0, 255, 136, 0.2);
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .analyzing-step.active .step-dot { animation: glowPulse 1s ease infinite; }
+
+    /* ── Progress at bottom ───────────────────────────────── */
+    .upload-progress {
+      display: none;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .upload-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .dropzone { padding: 40px 24px; }
+    }
+
+    /* ── Backend offline banner ─── */
+    #backend-offline-banner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #ff3366 0%, #ff6b35 100%);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 2px 16px rgba(255,51,102,0.4);
+    }
+    #backend-offline-banner a { color: #fff; text-decoration: underline; cursor: pointer; }
+    #backend-offline-banner code { background: rgba(0,0,0,0.25); border-radius: 4px; padding: 2px 8px; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <!-- Backend Offline Banner -->
+  <div id="backend-offline-banner">
+    ⚠️ Backend server is offline &mdash; start it with <code>python backend/app.py</code> then&nbsp;<a onclick="location.reload()">reload</a>.
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Analyzing Overlay -->
+  <div id="analyzingOverlay">
+    <div class="analyzing-ring">
+      <svg viewBox="0 0 100 100">
+        <circle class="ring-track" cx="50" cy="50" r="45"/>
+        <circle class="ring-fill" cx="50" cy="50" r="45"/>
+      </svg>
+      <div class="analyzing-logo">🛡️</div>
+    </div>
+
+    <div class="analyzing-title">Analyzing Media...</div>
+
+    <div class="analyzing-steps" id="analyzingSteps">
+      <div class="analyzing-step" id="step-upload">
+        <div class="step-dot"></div> Uploading file securely
+      </div>
+      <div class="analyzing-step" id="step-preprocess">
+        <div class="step-dot"></div> Preprocessing & extracting frames
+      </div>
+      <div class="analyzing-step" id="step-ai">
+        <div class="step-dot"></div> Running AI detection engine
+      </div>
+      <div class="analyzing-step" id="step-scoring">
+        <div class="step-dot"></div> Computing confidence score
+      </div>
+      <div class="analyzing-step" id="step-store">
+        <div class="step-dot"></div> Storing results securely
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="assets/logo.png" alt="DeepGuard AI" />
+      <span class="nav-logo-text">DeepGuard AI</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="upload.html" class="active">Detect</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="login.html" class="nav-btn" id="loginNavBtn">Login</a></li>
+    </ul>
+    <div class="nav-user" id="navUser" style="display:none;">
+      <div class="nav-user-avatar" id="navAvatar"></div>
+      <span class="nav-username" id="navUsername"></span>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+    </div>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <main class="page-container">
+    <div class="upload-page">
+      <div class="upload-header">
+        <div class="section-label">Detection Engine</div>
+        <h1 class="section-title">
+          Upload & <span class="gradient-text">Analyze</span>
+        </h1>
+        <p style="color:var(--text-secondary); max-width:500px; margin:0 auto;">
+          Drag and drop your file or click to browse. Supports images, videos, and audio.
+        </p>
+      </div>
+
+      <div class="upload-grid">
+        <!-- Drop Zone -->
+        <div>
+          <div class="dropzone" id="dropzone"
+               onclick="document.getElementById('fileInput').click()"
+               ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event)">
+
+            <div class="scan-overlay"></div>
+
+            <!-- Default state -->
+            <div id="dropDefault">
+              <div class="drop-icon">📂</div>
+              <div class="drop-title">Drop your file here</div>
+              <div class="drop-subtitle">or click to browse files</div>
+
+              <div class="drop-formats">
+                <span class="format-tag">.jpg</span>
+                <span class="format-tag">.png</span>
+                <span class="format-tag">.mp4</span>
+                <span class="format-tag">.avi</span>
+                <span class="format-tag">.wav</span>
+                <span class="format-tag">.mp3</span>
+              </div>
+
+              <button class="btn btn-secondary" type="button">Browse Files</button>
+              <p style="font-size:0.75rem; color:var(--text-muted); margin-top:16px;">Max file size: 50MB</p>
+            </div>
+
+            <!-- File selected state -->
+            <div class="file-preview" id="filePreview">
+              <img id="previewImage" class="preview-image" style="display:none;" alt="Preview" />
+              <div class="preview-icon" id="previewIcon" style="display:none;">🎬</div>
+              <div class="file-info">
+                <div class="file-name" id="previewName"></div>
+                <div class="file-size" id="previewSize"></div>
+                <div style="margin-top:8px;" id="previewType"></div>
+              </div>
+              <div style="display:flex; gap:12px; margin-top:8px;">
+                <button class="btn btn-primary" onclick="startAnalysis(event)" id="analyzeBtn">
+                  🔍 Analyze Now
+                </button>
+                <button class="btn btn-secondary" onclick="clearFile(event)">
+                  ✕ Clear
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload progress -->
+          <div class="upload-progress" id="uploadProgress">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span style="font-size:0.8rem; color:var(--text-secondary);">Uploading...</span>
+              <span style="font-size:0.8rem; color:var(--neon-blue);" id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Info Panel -->
+        <div class="info-panel">
+          <div class="info-card">
+            <div class="info-card-title">Security Promise</div>
+            <ul class="check-list">
+              <li>File type & magic byte validated</li>
+              <li>Encrypted transfer (HTTPS ready)</li>
+              <li>Files deleted after analysis</li>
+              <li>No data sold or shared</li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-title">🧠 Detection Methods</div>
+            <ul class="check-list">
+              <li>FFT frequency analysis</li>
+              <li>JPEG artifact detection (ELA)</li>
+              <li>MFCC spectral analysis</li>
+              <li>Temporal frame consistency</li>
+              <li>GAN fingerprint detection</li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-title">Verdict Scale</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="badge badge-real">Real</span>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">Confidence &lt; 40%</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="badge badge-suspicious">Suspicious</span>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">40% – 69%</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="badge badge-deepfake">Deepfake</span>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">70% and above</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,video/*,audio/*"
+             onchange="handleFileSelect(event)" />
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+        <img src="assets/logo.png" alt="logo" style="width:20px; height:20px;" />
+        <span class="footer-logo-text">DeepGuard AI</span>
+      </div>
+      <p>Deepfake & AI Fraud Detection Platform — Academic Prototype</p>
+      <p style="margin-top:4px;">Built with Flask · OpenCV · librosa · Chart.js</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/upload.js"></script>
+</body>
+</html>

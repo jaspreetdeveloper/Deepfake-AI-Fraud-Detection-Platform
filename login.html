@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — DeepGuard AI</title>
+  <meta name="description" content="Login or create an account to access the DeepGuard AI deepfake detection platform." />
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 24px 60px;
+      position: relative;
+    }
+
+    /* ── Floating particles background ────────────────── */
+    .auth-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0;
+      animation: particleFloat linear infinite;
+    }
+
+    @keyframes particleFloat {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100px) scale(1); opacity: 0; }
+    }
+
+    /* ── Centered card ───────────────────────────────── */
+    .auth-container {
+      max-width: 460px;
+      width: 100%;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      backdrop-filter: var(--glass-blur);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5), 0 0 60px rgba(0, 212, 255, 0.06);
+      animation: authCardEntry 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes authCardEntry {
+      0% { opacity: 0; transform: translateY(40px) scale(0.95); filter: blur(6px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    /* ── Top brand strip ──────────────────────────────── */
+    .auth-brand-strip {
+      background: linear-gradient(135deg, rgba(0,212,255,0.1) 0%, rgba(124,58,237,0.12) 100%);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 28px 36px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-brand-strip::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: -20%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      animation: glowPulse 4s ease infinite;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .auth-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      animation: fadeInDown 0.6s 0.2s ease both;
+    }
+
+    .auth-logo img {
+      width: 44px;
+      height: 44px;
+      animation: logoSpin 0.8s 0.3s ease both;
+    }
+
+    @keyframes logoSpin {
+      0% { transform: rotate(-180deg) scale(0); opacity: 0; }
+      100% { transform: rotate(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes fadeInDown {
+      0% { opacity: 0; transform: translateY(-16px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-logo-text {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .auth-tagline {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      animation: fadeInDown 0.6s 0.4s ease both;
+    }
+
+    /* ── Form panel ───────────────────────────────────── */
+    .auth-form-panel {
+      padding: 32px 36px 36px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border-subtle);
+      animation: fadeInUp 0.5s 0.3s ease both;
+    }
+
+    @keyframes fadeInUp {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .auth-tab.active {
+      color: var(--neon-blue);
+      border-bottom-color: var(--neon-blue);
+    }
+
+    .auth-tab:hover:not(.active) {
+      color: var(--text-secondary);
+    }
+
+    .auth-form { display: none; }
+    .auth-form.active {
+      display: block;
+      animation: formSlideIn 0.4s ease both;
+    }
+
+    @keyframes formSlideIn {
+      0% { opacity: 0; transform: translateX(20px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .form-title {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      opacity: 0.5;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .form-input:focus ~ .input-icon,
+    .form-input.with-icon:focus + .input-icon { opacity: 1; }
+
+    .form-input.with-icon { padding-left: 42px; }
+
+    /* Input focus glow */
+    .form-input:focus {
+      box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2), 0 0 20px rgba(0, 212, 255, 0.06);
+    }
+
+    .form-group {
+      animation: fieldSlideUp 0.4s ease both;
+    }
+    .form-group:nth-child(1) { animation-delay: 0.15s; }
+    .form-group:nth-child(2) { animation-delay: 0.25s; }
+    .form-group:nth-child(3) { animation-delay: 0.35s; }
+    .form-group:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes fieldSlideUp {
+      0% { opacity: 0; transform: translateY(16px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      opacity: 0.5;
+      transition: opacity var(--transition-fast);
+    }
+
+    .password-toggle:hover { opacity: 1; }
+
+    .strength-indicator {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .strength-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.1);
+      transition: background 0.3s ease;
+    }
+
+    .strength-bar.weak   { background: var(--neon-red); }
+    .strength-bar.medium { background: var(--neon-yellow); }
+    .strength-bar.strong { background: var(--neon-green); }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .auth-divider::before, .auth-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .demo-creds {
+      background: rgba(0, 212, 255, 0.06);
+      border: 1px solid rgba(0, 212, 255, 0.15);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      animation: fieldSlideUp 0.4s 0.1s ease both;
+    }
+
+    .demo-creds strong {
+      color: var(--neon-blue);
+      font-family: var(--font-mono);
+    }
+
+    /* ── CAPTCHA ──────────────────────────────────────── */
+    .captcha-container {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: fieldSlideUp 0.4s 0.35s ease both;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .captcha-container.captcha-verified {
+      border-color: rgba(0, 255, 136, 0.3);
+      box-shadow: 0 0 16px rgba(0, 255, 136, 0.06);
+    }
+
+    .captcha-container.captcha-error {
+      border-color: rgba(255, 51, 102, 0.3);
+      box-shadow: 0 0 16px rgba(255, 51, 102, 0.06);
+    }
+
+    .captcha-checkbox-wrap {
+      width: 28px;
+      height: 28px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .captcha-checkbox-wrap:hover {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.15);
+    }
+
+    .captcha-checkbox-wrap.checked {
+      border-color: var(--neon-green);
+      background: rgba(0, 255, 136, 0.1);
+    }
+
+    .captcha-check {
+      display: none;
+      font-size: 1rem;
+      animation: checkPop 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55) both;
+    }
+
+    .captcha-checkbox-wrap.checked .captcha-check {
+      display: block;
+    }
+
+    @keyframes checkPop {
+      0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .captcha-spinner {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(0,212,255,0.2);
+      border-top-color: var(--neon-blue);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .captcha-text {
+      flex: 1;
+    }
+
+    .captcha-label {
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .captcha-brand {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .captcha-icon {
+      font-size: 1.6rem;
+      opacity: 0.6;
+      flex-shrink: 0;
+    }
+
+    /* ── Login button animations ──────────────────────── */
+    .login-btn {
+      width: 100%;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+
+    .login-btn::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      background: rgba(255,255,255,0.15);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 0.6s ease, height 0.6s ease;
+    }
+
+    .login-btn:active::after {
+      width: 400px;
+      height: 400px;
+    }
+
+    .login-btn.btn-loading {
+      pointer-events: none;
+    }
+
+    .btn-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .login-btn.btn-loading .btn-spinner { display: inline-block; }
+    .login-btn.btn-loading .btn-text { display: none; }
+
+    /* ── Success overlay ─────────────────────────────── */
+    .login-success-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 26, 0.95);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .login-success-overlay.active {
+      display: flex;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .success-checkmark {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(0,255,136,0.15), rgba(0,212,255,0.1));
+      border: 2px solid rgba(0, 255, 136, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      animation: successPop 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55) both;
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.15);
+    }
+
+    @keyframes successPop {
+      0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .success-text {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--neon-green);
+      animation: fadeInUp 0.5s 0.3s ease both;
+    }
+
+    .success-sub {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      animation: fadeInUp 0.5s 0.5s ease both;
+    }
+
+    .success-progress {
+      width: 200px;
+      height: 3px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      animation: fadeInUp 0.5s 0.6s ease both;
+    }
+
+    .success-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-green), var(--neon-blue));
+      border-radius: 2px;
+      animation: progressFill 1.2s 0.8s ease both;
+    }
+
+    @keyframes progressFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    /* ── Backend offline banner ─── */
+    #backend-offline-banner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #ff3366 0%, #ff6b35 100%);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 2px 16px rgba(255,51,102,0.4);
+    }
+    #backend-offline-banner a { color: #fff; text-decoration: underline; cursor: pointer; }
+    #backend-offline-banner code { background: rgba(0,0,0,0.25); border-radius: 4px; padding: 2px 8px; font-family: monospace; }
+
+    @media (max-width: 500px) {
+      .auth-form-panel { padding: 24px 20px 28px; }
+      .auth-brand-strip { padding: 20px; }
+      .captcha-container { flex-wrap: wrap; }
+    }
+
+    /* ── OTP Verification Modal ───────────────────── */
+    .otp-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 26, 0.92);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+
+    .otp-overlay.active {
+      display: flex;
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .otp-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 40px 36px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      animation: authCardEntry 0.5s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .otp-card-glow {
+      position: absolute;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .otp-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      animation: successPop 0.5s 0.2s ease both;
+    }
+
+    .otp-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .otp-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .otp-email {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--neon-blue);
+      margin-bottom: 24px;
+    }
+
+    .otp-inputs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .otp-digit {
+      width: 48px;
+      height: 56px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: rgba(255,255,255,0.04);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.3s ease;
+      caret-color: var(--neon-blue);
+    }
+
+    .otp-digit:focus {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15), 0 0 20px rgba(0, 212, 255, 0.08);
+      background: rgba(0, 212, 255, 0.04);
+    }
+
+    .otp-digit.filled {
+      border-color: var(--neon-green);
+      background: rgba(0, 255, 136, 0.04);
+    }
+
+    .otp-digit.error {
+      border-color: var(--neon-red);
+      animation: shakeX 0.4s ease;
+    }
+
+    .otp-error {
+      font-size: 0.8rem;
+      color: var(--neon-red);
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    .otp-verify-btn {
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .otp-resend {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .otp-resend-link {
+      color: var(--neon-blue);
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      background: none;
+      font-size: 0.8rem;
+      transition: opacity 0.3s;
+    }
+
+    .otp-resend-link:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .otp-resend-link:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    .otp-timer {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .otp-back {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      background: none;
+      border: none;
+      transition: color 0.3s;
+    }
+    .otp-back:hover { color: var(--text-primary); }
+
+    /* Demo code banner */
+    .demo-otp-banner {
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px dashed rgba(0, 212, 255, 0.25);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 20px;
+      animation: fadeInUp 0.4s 0.3s ease both;
+    }
+
+    .demo-otp-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .demo-otp-code {
+      font-family: var(--font-mono);
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 8px;
+      color: var(--neon-blue);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <!-- Floating particles -->
+  <div class="auth-particles" id="authParticles"></div>
+
+  <!-- Backend Offline Banner -->
+  <div id="backend-offline-banner">
+    ⚠️ Backend server is offline &mdash; start it with <code>python backend/app.py</code> then&nbsp;<a onclick="location.reload()">reload</a>.
+  </div>
+
+  <!-- Login Success Overlay -->
+  <div class="login-success-overlay" id="loginSuccessOverlay">
+    <div class="success-checkmark">✅</div>
+    <div class="success-text" id="successWelcome">Welcome back!</div>
+    <div class="success-sub">Redirecting to dashboard...</div>
+    <div class="success-progress"><div class="success-progress-fill"></div></div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="assets/logo.png" alt="DeepGuard AI" />
+      <span class="nav-logo-text">DeepGuard AI</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="upload.html">Detect</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()"><span></span><span></span><span></span></button>
+  </nav>
+
+  <main class="page-container">
+    <div class="auth-page">
+      <div class="auth-container">
+
+        <!-- Top brand strip (replaces left panel) -->
+        <div class="auth-brand-strip">
+          <div class="auth-logo">
+            <img src="assets/logo.png" alt="Logo" />
+            <span class="auth-logo-text">DeepGuard AI</span>
+          </div>
+          <div class="auth-tagline">
+            AI-Powered Deepfake & Fraud Detection Platform
+          </div>
+        </div>
+
+        <!-- Form Panel -->
+        <div class="auth-form-panel">
+          <div class="auth-tabs">
+            <div class="auth-tab active" id="loginTab" onclick="switchTab('login')">Login</div>
+            <div class="auth-tab" id="registerTab" onclick="switchTab('register')">Register</div>
+          </div>
+
+          <!-- Login Form -->
+          <div class="auth-form active" id="loginForm">
+            <div class="form-title">Welcome back 👋</div>
+            <div class="form-subtitle">Login to access your detection history</div>
+
+            <div class="demo-creds">
+              🎓 Demo: <strong>admin</strong> / <strong>admin123</strong>
+            </div>
+
+            <div id="loginError"></div>
+
+            <form onsubmit="handleLogin(event)" id="loginFormEl">
+              <div class="form-group">
+                <label class="form-label">Username or Email</label>
+                <div class="input-wrapper">
+                  <span class="input-icon">👤</span>
+                  <input type="text" id="loginUsername" class="form-input with-icon"
+                         placeholder="Enter username or email" required autocomplete="username" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔑</span>
+                  <input type="password" id="loginPassword" class="form-input with-icon"
+                         placeholder="Enter password" required autocomplete="current-password" />
+                  <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)">👁️</button>
+                </div>
+              </div>
+
+              <!-- CAPTCHA -->
+              <div class="captcha-container" id="loginCaptchaContainer">
+                <div class="captcha-checkbox-wrap" id="loginCaptchaBox" onclick="handleCaptchaClick('login')">
+                  <span class="captcha-check">✅</span>
+                  <div class="captcha-spinner" id="loginCaptchaSpinner"></div>
+                </div>
+                <div class="captcha-text">
+                  <div class="captcha-label">I'm not a robot</div>
+                  <div class="captcha-brand">DeepGuard Verify</div>
+                </div>
+                <div class="captcha-icon">🛡️</div>
+              </div>
+
+              <button type="submit" class="btn btn-primary login-btn" id="loginSubmitBtn">
+                <span class="btn-content">
+                  <span class="btn-spinner"></span>
+                  <span class="btn-text">Login</span>
+                </span>
+              </button>
+            </form>
+
+            <div class="auth-divider">or</div>
+            <button class="btn btn-secondary" style="width:100%;" onclick="switchTab('register')">
+              Create New Account
+            </button>
+          </div>
+
+          <!-- Register Form -->
+          <div class="auth-form" id="registerForm">
+            <div class="form-title">Create Account 🚀</div>
+            <div class="form-subtitle">Start detecting deepfakes for free</div>
+
+            <div id="registerError"></div>
+            <div id="registerSuccess"></div>
+
+            <form onsubmit="handleRegister(event)">
+              <div class="form-group">
+                <label class="form-label">Username</label>
+                <div class="input-wrapper">
+                  <span class="input-icon">👤</span>
+                  <input type="text" id="regUsername" class="form-input with-icon"
+                         placeholder="Choose a username" required autocomplete="username" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <div class="input-wrapper">
+                  <span class="input-icon">📧</span>
+                  <input type="email" id="regEmail" class="form-input with-icon"
+                         placeholder="your@email.com" required autocomplete="email" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔑</span>
+                  <input type="password" id="regPassword" class="form-input with-icon"
+                         placeholder="Minimum 6 characters" required
+                         oninput="checkPasswordStrength(this.value)"
+                         autocomplete="new-password" />
+                  <button type="button" class="password-toggle" onclick="togglePassword('regPassword', this)">👁️</button>
+                </div>
+                <div class="strength-indicator" id="strengthIndicator">
+                  <div class="strength-bar" id="sb1"></div>
+                  <div class="strength-bar" id="sb2"></div>
+                  <div class="strength-bar" id="sb3"></div>
+                  <div class="strength-bar" id="sb4"></div>
+                </div>
+              </div>
+
+              <!-- CAPTCHA for Register -->
+              <div class="captcha-container" id="registerCaptchaContainer">
+                <div class="captcha-checkbox-wrap" id="registerCaptchaBox" onclick="handleCaptchaClick('register')">
+                  <span class="captcha-check">✅</span>
+                  <div class="captcha-spinner" id="registerCaptchaSpinner"></div>
+                </div>
+                <div class="captcha-text">
+                  <div class="captcha-label">I'm not a robot</div>
+                  <div class="captcha-brand">DeepGuard Verify</div>
+                </div>
+                <div class="captcha-icon">🛡️</div>
+              </div>
+
+              <button type="submit" class="btn btn-primary login-btn" id="registerSubmitBtn">
+                <span class="btn-content">
+                  <span class="btn-spinner"></span>
+                  <span class="btn-text">🚀 Create Account</span>
+                </span>
+              </button>
+            </form>
+
+            <div class="auth-divider">or</div>
+            <button class="btn btn-secondary" style="width:100%;" onclick="switchTab('login')">
+              Already have an account? Login
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══ OTP Verification Modal ═══ -->
+  <div class="otp-overlay" id="otpOverlay">
+    <div class="otp-card">
+      <div class="otp-card-glow"></div>
+      <div style="position:relative; z-index:1;">
+        <div class="otp-icon">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="32" rx="8" stroke="rgba(0,212,255,0.6)" stroke-width="2.5" fill="rgba(0,212,255,0.05)"/><rect x="18" y="18" width="12" height="12" rx="3" stroke="rgba(0,212,255,0.8)" stroke-width="2" fill="none"/><circle cx="24" cy="24" r="2.5" fill="rgba(0,212,255,0.7)"/></svg>
+        </div>
+        <div class="otp-title">Verification Code</div>
+        <div class="otp-subtitle" id="otpSubtitle">Enter the 6-digit code sent to</div>
+        <div class="otp-email" id="otpEmailDisplay">***@email.com</div>
+
+        <!-- Demo code (shown when SMTP not configured) -->
+        <div class="demo-otp-banner" id="demoOtpBanner" style="display:none;">
+          <div class="demo-otp-label">🎓 Demo Mode — Your Code</div>
+          <div class="demo-otp-code" id="demoOtpCode">------</div>
+        </div>
+
+        <!-- 6-digit inputs -->
+        <div class="otp-inputs" id="otpInputs">
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="0" />
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="1" />
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="2" />
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="3" />
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="4" />
+          <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="5" />
+        </div>
+
+        <div class="otp-error" id="otpError"></div>
+
+        <button class="btn btn-primary otp-verify-btn" id="otpVerifyBtn" onclick="handleOtpSubmit()">
+          <span class="btn-content">
+            <span class="btn-spinner"></span>
+            <span class="btn-text">✅ Verify Code</span>
+          </span>
+        </button>
+
+        <div class="otp-resend">
+          Didn't get the code?
+          <button class="otp-resend-link" id="otpResendBtn" onclick="handleResendOtp()" disabled>
+            Resend <span class="otp-timer" id="otpTimer">(30s)</span>
+          </button>
+        </div>
+
+        <button class="otp-back" onclick="closeOtpModal()">← Back to login</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

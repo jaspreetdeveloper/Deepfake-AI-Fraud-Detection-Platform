@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — DeepGuard AI</title>
+  <meta name="description" content="View your full detection history, statistics, and analytics on the DeepGuard AI dashboard." />
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    .dashboard-page {
+      min-height: 100vh;
+      padding: 100px 24px 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .dashboard-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.5s ease both;
+    }
+
+    .dashboard-header .btn-primary { position: relative; overflow: hidden; }
+    .dashboard-header .btn-primary::after {
+      content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+      background: linear-gradient(90deg, transparent 40%, rgba(255,255,255,0.15) 50%, transparent 60%);
+      animation: btnShimmer 3s ease infinite;
+    }
+    @keyframes btnShimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+    /* ── Stat Cards with icons ─────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .stats-grid .stat-card { animation: fadeInUp 0.5s ease both; position: relative; overflow: hidden; }
+    .stats-grid .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stats-grid .stat-card:nth-child(2) { animation-delay: 0.1s; }
+    .stats-grid .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stats-grid .stat-card:nth-child(4) { animation-delay: 0.2s; }
+
+    .stat-icon {
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: float 3s ease infinite;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--gradient-neon);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .stat-card:hover::before { transform: scaleX(1); }
+
+    /* ── Chart Row ──────────────────────────────────────── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+      margin-bottom: 32px;
+      animation: fadeInUp 0.5s 0.25s ease both;
+    }
+
+    .chart-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .chart-card:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 24px rgba(0,212,255,0.08);
+    }
+
+    .chart-card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      margin-bottom: 20px;
+    }
+
+    /* ── Filter Bar ─────────────────────────────────────── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      animation: fadeInUp 0.5s 0.3s ease both;
+    }
+
+    .filter-btn {
+      padding: 7px 18px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active {
+      background: rgba(0, 212, 255, 0.1);
+      border-color: var(--neon-blue);
+      color: var(--neon-blue);
+      box-shadow: 0 0 12px rgba(0,212,255,0.12);
+    }
+
+    .filter-btn:hover:not(.active) {
+      border-color: rgba(0, 212, 255, 0.3);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 180px;
+      max-width: 280px;
+    }
+
+    /* ── History Table ──────────────────────────────────── */
+    .history-section {
+      animation: fadeInUp 0.5s 0.3s ease both;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .history-title {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .file-type-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .type-image { background: rgba(0, 212, 255, 0.1); }
+    .type-video { background: rgba(124, 58, 237, 0.1); }
+    .type-audio { background: rgba(0, 255, 136, 0.1); }
+
+    .confidence-mini { width: 80px; }
+
+    /* Zebra striping */
+    tbody tr:nth-child(even) { background: rgba(0,212,255,0.015); }
+    tbody tr { transition: background 0.2s ease, transform 0.2s ease; }
+    tbody tr:hover { background: rgba(0, 212, 255, 0.05); }
+
+    .action-btn {
+      padding: 5px 12px;
+      font-size: 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--neon-blue);
+      color: var(--neon-blue);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,212,255,0.15);
+    }
+
+    .action-btn-danger:hover {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+      box-shadow: 0 2px 8px rgba(255,51,102,0.15);
+    }
+
+    /* ── Pagination ─────────────────────────────────────── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .page-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.875rem;
+    }
+
+    .page-btn.active {
+      background: var(--gradient-neon);
+      border: none;
+      color: white;
+      box-shadow: 0 2px 12px rgba(0,212,255,0.3);
+    }
+
+    .page-btn:hover:not(.active):not(:disabled) {
+      border-color: var(--neon-blue);
+      color: var(--neon-blue);
+      transform: translateY(-1px);
+    }
+
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── Empty State ─────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 64px 24px;
+      color: var(--text-secondary);
+    }
+
+    .empty-icon { font-size: 3rem; margin-bottom: 16px; animation: float 3s ease infinite; }
+
+    /* ── Admin Row ───────────────────────────────────────── */
+    .admin-panel {
+      display: none;
+      background: var(--glass-bg);
+      border: 1px solid rgba(255, 204, 0, 0.2);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 32px;
+      animation: fadeInUp 0.5s ease both;
+    }
+
+    .admin-panel.visible { display: block; }
+
+    /* ── Quick Glance Bar ────────────────────────────────── */
+    .quick-glance {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: rgba(0,212,255,0.04);
+      border: 1px solid rgba(0,212,255,0.1);
+      border-radius: var(--radius-md);
+      margin-bottom: 28px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      animation: fadeInUp 0.5s 0.12s ease both;
+    }
+    .quick-glance-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px rgba(0,255,136,0.4);
+      animation: pulse 2s ease infinite;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .dashboard-header { flex-direction: column; align-items: flex-start; }
+      .quick-glance { flex-wrap: wrap; }
+    }
+
+    /* ── Backend offline banner ─── */
+    #backend-offline-banner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #ff3366 0%, #ff6b35 100%);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 2px 16px rgba(255,51,102,0.4);
+    }
+    #backend-offline-banner a { color: #fff; text-decoration: underline; cursor: pointer; }
+    #backend-offline-banner code { background: rgba(0,0,0,0.25); border-radius: 4px; padding: 2px 8px; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <!-- Backend Offline Banner -->
+  <div id="backend-offline-banner">
+    ⚠️ Backend server is offline &mdash; start it with <code>python backend/app.py</code> then&nbsp;<a onclick="location.reload()">reload</a>.
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="assets/logo.png" alt="DeepGuard AI" />
+      <span class="nav-logo-text">DeepGuard AI</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="upload.html">Detect</a></li>
+      <li><a href="dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="login.html" class="nav-btn" id="loginNavBtn">Login</a></li>
+    </ul>
+    <div class="nav-user" id="navUser" style="display:none;">
+      <div class="nav-user-avatar" id="navAvatar"></div>
+      <span class="nav-username" id="navUsername"></span>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+    </div>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Require Auth Modal -->
+  <div id="authModal" style="display:none; position:fixed; inset:0; z-index:9000;
+       background:rgba(5,8,16,0.95); align-items:center; justify-content:center;">
+    <div class="glass-card" style="max-width:420px; width:100%; text-align:center; margin:24px; animation: scaleIn 0.5s ease both;">
+      <div style="font-size:3.5rem; margin-bottom:16px; animation: float 3s ease infinite;">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="4" y="4" width="48" height="48" rx="12" stroke="rgba(0,212,255,0.5)" stroke-width="2.5" fill="rgba(0,212,255,0.05)"/><rect x="16" y="16" width="24" height="24" rx="4" stroke="rgba(0,212,255,0.7)" stroke-width="2" fill="none"/><circle cx="28" cy="28" r="4" fill="rgba(0,212,255,0.6)"/></svg>
+      </div>
+      <h2 style="font-family:var(--font-display); margin-bottom:8px;">Authentication Required</h2>
+      <p style="color:var(--text-secondary); margin-bottom:24px;">Please log in to access your dashboard.</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <a href="login.html" class="btn btn-primary">Login</a>
+        <a href="index.html" class="btn btn-secondary">Go Home</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-container">
+    <div class="dashboard-page" id="dashboardContent" style="display:none;">
+
+      <!-- Dashboard Header -->
+      <div class="dashboard-header">
+        <div>
+          <div class="section-label">Analytics</div>
+          <h1 class="section-title" style="font-size:2rem; margin-bottom:4px;">
+            Your <span class="gradient-text">Dashboard</span>
+          </h1>
+          <p style="color:var(--text-secondary); font-size:0.875rem;">
+            Welcome back, <strong id="dashUsername"></strong>
+          </p>
+        </div>
+        <a href="upload.html" class="btn btn-primary btn-sm">
+          + New Analysis
+        </a>
+      </div>
+
+      <!-- Admin Panel (if admin) -->
+      <div class="admin-panel" id="adminPanel">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+          <span style="display:inline-flex; width:24px; height:24px; align-items:center; justify-content:center; background:rgba(255,204,0,0.1); border-radius:6px;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1L1 13h12L7 1z" stroke="#ffcc00" stroke-width="1.5" fill="none"/></svg></span>
+          <span style="font-size:0.85rem; font-weight:600; color:var(--neon-yellow); text-transform:uppercase; letter-spacing:0.1em;">Admin Panel</span>
+        </div>
+        <div id="adminStats" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:16px;"></div>
+      </div>
+
+      <!-- Quick Glance -->
+      <div class="quick-glance">
+        <div class="quick-glance-dot"></div>
+        <span>System online — Last refreshed: <strong id="lastRefreshTime">just now</strong></span>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="2" y="14" width="5" height="12" rx="1.5" fill="rgba(0,212,255,0.5)"/><rect x="9" y="8" width="5" height="18" rx="1.5" fill="rgba(0,212,255,0.65)"/><rect x="16" y="4" width="5" height="22" rx="1.5" fill="rgba(0,212,255,0.8)"/><rect x="23" y="10" width="5" height="16" rx="1.5" fill="rgba(0,212,255,0.5)"/></svg></div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">Total Analyses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#ff3366" stroke-width="2" fill="rgba(255,51,102,0.06)"/><line x1="14" y1="6" x2="14" y2="15" stroke="#ff3366" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="20" r="1.5" fill="#ff3366"/></svg></div>
+          <div class="stat-value" id="statDeepfake" style="background:var(--gradient-danger); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">0</div>
+          <div class="stat-label">Deepfakes Found</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 4L3 9v6c0 7 4.6 13.5 11 15.5 6.4-2 11-8.5 11-15.5V9L14 4z" stroke="#ffcc00" stroke-width="2" fill="rgba(255,204,0,0.06)"/><line x1="14" y1="11" x2="14" y2="17" stroke="#ffcc00" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="21" r="1.2" fill="#ffcc00"/></svg></div>
+          <div class="stat-value" id="statSuspicious" style="background:linear-gradient(135deg,#ffcc00,#ff6b35); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">0</div>
+          <div class="stat-label">Suspicious</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="rgba(0,212,255,0.4)" stroke-width="2" fill="none"/><circle cx="14" cy="14" r="4" fill="rgba(0,212,255,0.5)"/><circle cx="14" cy="14" r="8" stroke="rgba(0,212,255,0.25)" stroke-width="1" fill="none" stroke-dasharray="3 3"/></svg></div>
+          <div class="stat-value" id="statAvgConf">0%</div>
+          <div class="stat-label">Avg Confidence</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-title">Recent Detections (Last 10)</div>
+          <canvas id="historyBarChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Verdict Distribution</div>
+          <canvas id="verdictPieChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- History Table -->
+      <div class="history-section">
+        <div class="history-header">
+          <div class="history-title">Detection History</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" class="form-input search-input" id="searchInput"
+                   placeholder="🔍 Search..." oninput="filterTable()" />
+          </div>
+        </div>
+
+        <!-- Filter buttons -->
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" data-filter="Real" onclick="setFilter('Real', this)">🟢 Real</button>
+          <button class="filter-btn" data-filter="Suspicious" onclick="setFilter('Suspicious', this)">🟡 Suspicious</button>
+          <button class="filter-btn" data-filter="Deepfake" onclick="setFilter('Deepfake', this)">🔴 Deepfake</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Type</th>
+                <th>Verdict</th>
+                <th>Confidence</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <div class="loader-ring" style="margin:0 auto 16px;"></div>
+                    <p>Loading history...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+        <img src="assets/logo.png" alt="logo" style="width:20px; height:20px;" />
+        <span class="footer-logo-text">DeepGuard AI</span>
+      </div>
+      <p>Deepfake & AI Fraud Detection Platform — Academic Prototype</p>
+      <p style="margin-top:4px;">Built with Flask · OpenCV · librosa · Chart.js</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

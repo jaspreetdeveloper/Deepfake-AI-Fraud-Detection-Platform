@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepGuard AI — Deepfake & Fraud Detection Platform</title>
+  <meta name="description" content="DeepGuard AI uses advanced machine learning to detect deepfake images, videos, and audio with high confidence scores. Protect yourself from AI-generated fraud." />
+  <meta name="keywords" content="deepfake detection, AI fraud, image authentication, video analysis, cybersecurity" />
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+
+  <style>
+    /* ─── Hero ─────────────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 100px 24px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: 0;
+      animation: heroGlow 6s ease infinite;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--neon-blue);
+      margin-bottom: 28px;
+      animation: fadeInUp 0.6s ease both;
+    }
+
+    .hero-badge span {
+      width: 6px;
+      height: 6px;
+      background: var(--neon-green);
+      border-radius: 50%;
+      display: inline-block;
+      animation: glowPulse 1.5s ease infinite;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      animation: fadeInUp 0.7s 0.1s ease both;
+    }
+
+    .hero-title .line1 { color: var(--text-primary); }
+    .hero-title .line2 {
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+      animation: fadeInUp 0.7s 0.2s ease both;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.7s 0.3s ease both;
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      margin-top: 72px;
+      padding-top: 48px;
+      border-top: 1px solid var(--border-subtle);
+      animation: fadeInUp 0.7s 0.4s ease both;
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* Floating cards decoration */
+    .float-cards {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .float-card {
+      position: absolute;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .float-card-1 {
+      top: 20%;
+      left: 5%;
+      animation: float 3.5s ease infinite, fadeIn 0.8s 0.5s ease both;
+    }
+
+    .float-card-2 {
+      top: 35%;
+      right: 5%;
+      animation: float 4s 0.5s ease infinite, fadeIn 0.8s 0.7s ease both;
+    }
+
+    .float-card-3 {
+      bottom: 25%;
+      left: 8%;
+      animation: float 3.8s 1s ease infinite, fadeIn 0.8s 0.9s ease both;
+    }
+
+    .float-card .badge { font-size: 0.7rem; }
+
+    /* ─── Features Section ─────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      transition: all var(--transition-normal);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gradient-neon);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--transition-normal);
+    }
+
+    .feature-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-neon);
+    }
+
+    .feature-card:hover::before { transform: scaleX(1); }
+
+    .feature-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .feature-icon-blue {
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .feature-icon-purple {
+      background: rgba(124, 58, 237, 0.1);
+      border: 1px solid rgba(124, 58, 237, 0.2);
+    }
+
+    .feature-icon-green {
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid rgba(0, 255, 136, 0.2);
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .feature-desc {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ─── How It Works ──────────────────────────────────────── */
+    .steps-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 24px;
+      position: relative;
+    }
+
+    .step-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .step-number {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--gradient-neon);
+      color: white;
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .step-desc {
+      font-size: 0.825rem;
+      color: var(--text-secondary);
+    }
+
+    /* ─── CTA Section ───────────────────────────────────────── */
+    .cta-section {
+      text-align: center;
+      padding: 80px 24px;
+    }
+
+    .cta-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 64px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      height: 300px;
+      background: radial-gradient(ellipse, rgba(0,212,255,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      .hero-stats { gap: 24px; flex-wrap: wrap; }
+      .float-cards { display: none; }
+      .cta-card { padding: 40px 24px; }
+      .team-grid { grid-template-columns: 1fr !important; }
+    }
+
+    /* ─── Meet the Team ────────────────────────────────────── */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .team-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 40px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .team-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--gradient-neon);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.4s ease;
+    }
+
+    .team-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-6px);
+      box-shadow: 0 16px 48px rgba(0, 212, 255, 0.12), 0 0 0 1px rgba(0, 212, 255, 0.1);
+    }
+
+    .team-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .team-avatar-wrapper {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    .team-avatar-ring {
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #7c3aed, #00d4ff, #00ff88, #ffcc00, #ff3366, #7c3aed);
+      animation: avatarRingSpin 4s linear infinite;
+      opacity: 0.7;
+    }
+
+    @keyframes avatarRingSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .team-avatar {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      object-fit: cover;
+      position: relative;
+      z-index: 1;
+      border: 3px solid var(--bg-primary);
+      background: var(--bg-secondary);
+      transition: transform 0.3s ease;
+    }
+
+    .team-card:hover .team-avatar {
+      transform: scale(1.05);
+    }
+
+    .team-name {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .team-role {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    .role-developer {
+      background: rgba(0, 212, 255, 0.12);
+      color: var(--neon-blue);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+    }
+
+    .role-designer {
+      background: rgba(124, 58, 237, 0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(124, 58, 237, 0.25);
+    }
+
+    .team-instagram-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 16px rgba(131, 58, 180, 0.3);
+    }
+
+    .team-instagram-link:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 28px rgba(131, 58, 180, 0.45);
+    }
+
+    .team-instagram-link svg {
+      width: 18px;
+      height: 18px;
+      fill: #fff;
+    }
+
+    /* ── Backend offline banner ─── */
+    #backend-offline-banner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #ff3366 0%, #ff6b35 100%);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 2px 16px rgba(255,51,102,0.4);
+    }
+    #backend-offline-banner a {
+      color: #fff;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    #backend-offline-banner code {
+      background: rgba(0,0,0,0.25);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <!-- Background -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <!-- Backend Offline Banner -->
+  <div id="backend-offline-banner">
+    ⚠️ Backend server is offline &mdash; start it with <code>python backend/app.py</code> then&nbsp;<a onclick="location.reload()">reload</a>.
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+  <!-- Fullscreen Loader -->
+  <div id="fullscreen-loader">
+    <div class="loader-ring"></div>
+    <p class="loader-text">Initializing DeepGuard AI...</p>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo" aria-label="DeepGuard AI Home">
+      <img src="assets/logo.png" alt="DeepGuard AI Logo" />
+      <span class="nav-logo-text">DeepGuard AI</span>
+    </a>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="upload.html">Detect</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="login.html" class="nav-btn" id="loginNavBtn">Login</a></li>
+    </ul>
+
+    <div class="nav-user" id="navUser" style="display:none;">
+      <div class="nav-user-avatar" id="navAvatar"></div>
+      <span class="nav-username" id="navUsername"></span>
+      <button class="btn btn-secondary btn-sm" id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+
+    <button class="hamburger" id="hamburger" aria-label="Toggle navigation" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="page-container">
+
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-glow"></div>
+
+      <!-- Floating decorative cards -->
+      <div class="float-cards">
+        <div class="float-card float-card-1">
+          🖼️ Image Scan Complete
+          <span class="badge badge-deepfake" style="margin-left:8px;">Deepfake 94%</span>
+        </div>
+        <div class="float-card float-card-2">
+          🎵 Audio Analysis
+          <span class="badge badge-suspicious" style="margin-left:8px;">Suspicious 67%</span>
+        </div>
+        <div class="float-card float-card-3">
+          🎬 Video Frames: 10/10
+          <span class="badge badge-real" style="margin-left:8px;">Real 12%</span>
+        </div>
+      </div>
+
+      <div style="position:relative; z-index:2;">
+        <!-- Brand Logo Showcase -->
+        <div style="margin-bottom:32px; animation: scaleIn 0.6s ease both;">
+          <div style="position:relative; display:inline-block;">
+            <div style="position:absolute; inset:-20px; background:radial-gradient(circle, rgba(0,212,255,0.15) 0%, rgba(124,58,237,0.08) 50%, transparent 70%);
+                        border-radius:50%; animation:glowPulse 3s ease infinite; pointer-events:none;"></div>
+            <img src="assets/logo.png" alt="DeepGuard AI Logo"
+                 style="width:120px; height:120px; border-radius:24px;
+                        box-shadow: 0 0 40px rgba(0,212,255,0.3), 0 0 80px rgba(124,58,237,0.15);
+                        border: 1px solid rgba(0,212,255,0.2);
+                        position:relative; z-index:1;"
+                 onerror="this.style.display='none'" />
+          </div>
+        </div>
+
+        <div class="hero-badge">
+          <span></span>
+          AI-Powered Deepfake Detection
+        </div>
+
+        <h1 class="hero-title">
+          <div class="line1">Expose the Fake.</div>
+          <div class="line2">Protect the Truth.</div>
+        </h1>
+
+        <p class="hero-subtitle">
+          DeepGuard AI uses cutting-edge machine learning to analyze images, videos, and audio for deepfake manipulation — with real-time confidence scores.
+        </p>
+
+        <div class="hero-actions">
+          <a href="upload.html" class="btn btn-primary btn-lg" id="startDetectingBtn">
+            🔍 Start Detecting
+          </a>
+          <a href="#features" class="btn btn-secondary btn-lg">
+            📖 Learn More
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-value" data-target="98.7">0</div>
+            <div class="hero-stat-label">Accuracy %</div>
+          </div>
+          <div>
+            <div class="hero-stat-value" data-target="3">0</div>
+            <div class="hero-stat-label">Media Types</div>
+          </div>
+          <div>
+            <div class="hero-stat-value" data-target="< 5s">—</div>
+            <div class="hero-stat-label">Analysis Time</div>
+          </div>
+          <div>
+            <div class="hero-stat-value" data-target="50MB">—</div>
+            <div class="hero-stat-label">Max File Size</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+      <div class="container">
+        <div style="text-align:center; margin-bottom:56px;">
+          <div class="section-label">Capabilities</div>
+          <h2 class="section-title">
+            Multi-Modal <span class="gradient-text">AI Detection</span>
+          </h2>
+          <p style="color:var(--text-secondary); max-width:520px; margin:0 auto;">
+            Three specialized detection engines, each tuned for a specific media type with ensemble scoring.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card animate-fade-up">
+            <div class="feature-icon feature-icon-blue">🖼️</div>
+            <div class="feature-title">Image Detection</div>
+            <div class="feature-desc">
+              Frequency-domain FFT analysis, JPEG artifact inspection, error-level analysis (ELA), edge inconsistency, and color distribution checks to identify GAN-generated faces.
+            </div>
+          </div>
+
+          <div class="feature-card animate-fade-up delay-100">
+            <div class="feature-icon feature-icon-purple">🎬</div>
+            <div class="feature-title">Video Detection</div>
+            <div class="feature-desc">
+              Frame-by-frame extraction using OpenCV, temporal consistency analysis across 10 evenly-spaced keyframes, and variance-weighted ensemble scoring.
+            </div>
+          </div>
+
+          <div class="feature-card animate-fade-up delay-200">
+            <div class="feature-icon feature-icon-green">🎵</div>
+            <div class="feature-title">Audio Detection</div>
+            <div class="feature-desc">
+              MFCC coefficient analysis, spectral centroid consistency, pitch smoothness detection, zero-crossing rate analysis, and phase discontinuity detection for TTS/vocoder artifacts.
+            </div>
+          </div>
+
+          <div class="feature-card animate-fade-up delay-200">
+            <div class="feature-icon feature-icon-blue" style="background:rgba(255,51,102,0.1); border-color:rgba(255,51,102,0.2);">📊</div>
+            <div class="feature-title">Confidence Scoring</div>
+            <div class="feature-desc">
+              Every scan returns a precise 0–100% deepfake confidence score with a 3-tier verdict: Real, Suspicious, or Deepfake — along with detailed per-metric breakdowns.
+            </div>
+          </div>
+
+          <div class="feature-card animate-fade-up delay-300">
+            <div class="feature-icon feature-icon-purple" style="background:rgba(0,255,136,0.1); border-color:rgba(0,255,136,0.2);">📄</div>
+            <div class="feature-title">PDF Reports</div>
+            <div class="feature-desc">
+              Download professionally formatted PDF reports with your verdict, confidence score, detailed metrics, and timestamp for legal or academic documentation.
+            </div>
+          </div>
+
+          <div class="feature-card animate-fade-up delay-400">
+            <div class="feature-icon feature-icon-green" style="background:rgba(124,58,237,0.1); border-color:rgba(124,58,237,0.2);">🔐</div>
+            <div class="feature-title">Secure by Design</div>
+            <div class="feature-desc">
+              Magic-byte file validation, JWT authentication, encrypted passwords, 50MB size limits, and automatic temp file deletion after analysis.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section" style="background: rgba(0,212,255,0.02); border-top:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle);">
+      <div class="container">
+        <div style="text-align:center; margin-bottom:56px;">
+          <div class="section-label">Process</div>
+          <h2 class="section-title">
+            How <span class="gradient-text">DeepGuard</span> Works
+          </h2>
+        </div>
+
+        <div class="steps-container">
+          <div class="step-card animate-fade-up">
+            <div class="step-number">1</div>
+            <div class="step-title">Upload Media</div>
+            <div class="step-desc">Drag & drop or browse to select an image, video, or audio file up to 50MB.</div>
+          </div>
+
+          <div class="step-card animate-fade-up delay-100">
+            <div class="step-number">2</div>
+            <div class="step-title">Preprocessing</div>
+            <div class="step-desc">Resize, normalize, and extract frames from videos automatically.</div>
+          </div>
+
+          <div class="step-card animate-fade-up delay-200">
+            <div class="step-number">3</div>
+            <div class="step-title">AI Analysis</div>
+            <div class="step-desc">Multi-metric ensemble detection runs across frequency, texture, and temporal dimensions.</div>
+          </div>
+
+          <div class="step-card animate-fade-up delay-300">
+            <div class="step-number">4</div>
+            <div class="step-title">Get Results</div>
+            <div class="step-desc">View confidence score, visual gauge, detailed breakdown, and download your PDF report.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meet the Team -->
+    <section class="section" id="team">
+      <div class="container">
+        <div style="text-align:center; margin-bottom:56px;">
+          <div class="section-label">Our Team</div>
+          <h2 class="section-title">
+            Meet the <span class="gradient-text">Developers</span>
+          </h2>
+          <p style="color:var(--text-secondary); max-width:480px; margin:0 auto;">
+            The minds behind DeepGuard AI — building advanced forensics tools to fight misinformation.
+          </p>
+        </div>
+
+        <div class="team-grid">
+          <!-- Jaspreet Singh -->
+          <div class="team-card animate-fade-up">
+            <div class="team-avatar-wrapper">
+              <div class="team-avatar-ring"></div>
+              <img class="team-avatar"
+                   src="https://unavatar.io/instagram/jaspreetsingh.024"
+                   alt="Jaspreet Singh"
+                   onerror="this.src='https://ui-avatars.com/api/?name=Jaspreet+Singh&background=0d1117&color=00d4ff&size=220&font-size=0.4&bold=true'" />
+            </div>
+            <div class="team-name">Jaspreet Singh</div>
+            <div class="team-role role-developer">Developer</div>
+            <br />
+            <a class="team-instagram-link" href="https://www.instagram.com/jaspreetsingh.024/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+              @jaspreetsingh.024
+            </a>
+          </div>
+
+          <!-- Nandini Agarwal -->
+          <div class="team-card animate-fade-up delay-200">
+            <div class="team-avatar-wrapper">
+              <div class="team-avatar-ring"></div>
+              <img class="team-avatar"
+                   src="https://unavatar.io/instagram/_agarwal_nandini__"
+                   alt="Nandini Agarwal"
+                   onerror="this.src='https://ui-avatars.com/api/?name=Nandini+Agarwal&background=0d1117&color=a78bfa&size=220&font-size=0.4&bold=true'" />
+            </div>
+            <div class="team-name">Nandini Agarwal</div>
+            <div class="team-role role-designer">Designer</div>
+            <br />
+            <a class="team-instagram-link" href="https://www.instagram.com/_agarwal_nandini__/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+              @_agarwal_nandini__
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-card">
+          <div class="cta-glow"></div>
+          <div style="position:relative; z-index:1;">
+            <h2 class="section-title" style="margin-bottom:16px;">
+              Ready to <span class="gradient-text">Detect Deepfakes</span>?
+            </h2>
+            <p style="color:var(--text-secondary); max-width:480px; margin:0 auto 36px;">
+              Join thousands of researchers, journalists, and security professionals using DeepGuard AI.
+            </p>
+            <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+              <a href="login.html" class="btn btn-primary btn-lg">🚀 Create Free Account</a>
+              <a href="upload.html" class="btn btn-secondary btn-lg">🔍 Try Without Login</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+        <img src="assets/logo.png" alt="logo" style="width:20px; height:20px;" />
+        <span class="footer-logo-text">DeepGuard AI</span>
+      </div>
+      <p>Deepfake & AI Fraud Detection Platform — Academic Prototype</p>
+      <p style="margin-top:4px;">Built with Flask · OpenCV · librosa · Chart.js</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    // Animate hero stat numbers
+    document.querySelectorAll('[data-target]').forEach(el => {
+      const target = el.getAttribute('data-target');
+      if (!isNaN(parseFloat(target))) {
+        animateCounter(el, parseFloat(target));
+      } else {
+        el.textContent = target;
+      }
+    });
+
+    function animateCounter(el, target) {
+      let start = 0;
+      const duration = 1500;
+      const step = target / (duration / 16);
+      const timer = setInterval(() => {
+        start += step;
+        if (start >= target) {
+          el.textContent = target % 1 === 0 ? target : target.toFixed(1);
+          clearInterval(timer);
+        } else {
+          el.textContent = target % 1 === 0 ? Math.floor(start) : start.toFixed(1);
+        }
+      }, 16);
+    }
+
+    // Navbar scroll effect
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 20) navbar.classList.add('scrolled');
+      else navbar.classList.remove('scrolled');
+    });
+  </script>
+</body>
+</html>
